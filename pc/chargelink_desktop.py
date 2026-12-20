@@ -364,6 +364,25 @@ def write_update_script(new_exe: str, current: str, bat: str, max_tries: int = 6
     return bat
 
 
+def clean_child_env() -> dict:
+    """Entorno para lanzar una instancia NUEVA e independiente del .exe.
+
+    El .exe de PyInstaller deja en el entorno variables (_PYI_*, TCL_LIBRARY,
+    ...) que apuntan a su carpeta temporal _MEI. Si la copia nueva las hereda,
+    cree ser un proceso hijo de la vieja y busca python3XX.dll en esa carpeta,
+    que ya se borro: "Failed to load Python DLL". Se quitan esas variables y se
+    pide al cargador que reinicie su entorno.
+    """
+    mei = getattr(sys, "_MEIPASS", None)
+    env = {
+        k: v for k, v in os.environ.items()
+        if not k.upper().startswith("_PYI") and k.upper() != "_MEIPASS2"
+        and not (mei and mei.lower() in v.lower())
+    }
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    return env
+
+
 def apply_update(new_exe: str) -> None:
     """Lanza el .bat de reemplazo. El llamador debe cerrar la app justo despues."""
     bat = write_update_script(
@@ -372,7 +391,9 @@ def apply_update(new_exe: str) -> None:
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(
         subprocess, "CREATE_NEW_PROCESS_GROUP", 0
     )
-    subprocess.Popen(["cmd.exe", "/c", bat], creationflags=flags, close_fds=True)
+    subprocess.Popen(
+        ["cmd.exe", "/c", bat], creationflags=flags, close_fds=True, env=clean_child_env()
+    )
     LOG.info("Actualizacion preparada; reiniciando para aplicar %s", new_exe)
 
 
