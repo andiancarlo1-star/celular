@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChargeLink - Battery Alerts</string>
+    <string name="app_short_name">ChargeLink</string>
+    <string name="home_header_subtitle">Battery monitor</string>
+    <string name="label_temperature">Temperature</string>
+    <string name="label_voltage">Voltage</string>
+
+    <!-- Notifications -->
+    <string name="channel_alerts_name">ChargeLink Battery Alerts</string>
+    <string name="channel_alerts_desc">Alerts when the battery reaches the configured percentage</string>
+    <string name="channel_service_name">ChargeLink - Monitoring</string>
+    <string name="channel_service_desc">Persistent notification of the battery monitor</string>
+    <string name="channel_progress_name">ChargeLink - Charging progress</string>
+    <string name="channel_progress_desc">Charging progress alerts every 10%</string>
+
+    <string name="notification_service_title">ChargeLink</string>
+    <string name="notification_service_text">ChargeLink is monitoring the battery</string>
+
+    <string name="notification_full_title">Charging complete</string>
+    <string name="notification_threshold_title">Battery at %1$d%%</string>
+    <string name="notification_full_body">Your %1$s has reached %2$d%%.</string>
+    <string name="notification_threshold_body">Your battery has reached %1$d%%.</string>
+    <string name="notification_progress_title">Battery at %1$d%%</string>
+    <string name="notification_progress_body">Your %1$s is at %2$d%% charge.</string>
+    <string name="notification_test_title">Charging complete</string>
+    <string name="notification_test_body">This is a test notification from ChargeLink.</string>
+    <string name="notification_autostop_title">Charging paused</string>
+    <string name="notification_autostop_unplug_title">Unplug the charger</string>
+    <string name="notification_autostop_stopped_body">Your %1$s stopped at %2$d%%. The current was cut to protect the battery.</string>
+    <string name="notification_autostop_unplug_body">Your %1$s reached %2$d%%. Unplug the charger to protect the battery.</string>
+
+    <!-- Battery states -->
+    <string name="state_charging">Charging</string>
+    <string name="state_full">Fully charged</string>
+    <string name="state_disconnected">Not connected</string>
+    <string name="charger_ac">AC</string>
+    <string name="charger_usb">USB</string>
+    <string name="charger_wireless">Wireless</string>
+    <string name="charger_dock">Dock</string>
+    <string name="charger_unknown">Unknown</string>
+
+    <!-- Home -->
+    <string name="monitoring_active">Monitoring active</string>
+    <string name="monitoring_inactive">Monitoring inactive</string>
+    <string name="last_update">Last update: %1$s</string>
+    <string name="label_charger_type">Charger type</string>
+    <string name="label_device">Device</string>
+    <string name="label_alert_threshold">Alert threshold</string>
+    <string name="home_progress_remaining">%1$d%% left to reach the %2$d%% threshold</string>
+    <string name="home_charge_full">Charging complete!</string>
+    <string name="home_connect_charger">Plug in the charger to start</string>
+    <string name="home_charge_estimate">About %1$d min to reach %2$d%%</string>
+    <string name="banner_notifications_required">Allow notifications</string>
+    <string name="banner_notifications_body">Turn on notifications to receive the charge alert.</string>
+    <string name="banner_battery_opt">Allow unrestricted use</string>
+    <string name="banner_battery_opt_body">Battery optimization may prevent ChargeLink from alerting you while the screen is off.</string>
+    <string name="action_configure">Configure</string>
+    <string name="action_enable">Allow</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- History -->
+    <string name="history_title">Charging history</string>
+    <string name="history_empty_title">No sessions yet</string>
+    <string name="history_empty_body">Plug in the charger and ChargeLink will record every charging session here.</string>
+    <string name="history_duration">Duration: %1$s</string>
+    <string name="history_duration_short">%1$dh %2$dm</string>
+    <string name="history_duration_minutes">%1$dm</string>
+    <string name="history_summary_title">Summary</string>
+    <string name="history_stats_sessions">Sessions</string>
+    <string name="history_stats_total">Total time</string>
+    <string name="history_stats_avg">Average</string>
+    <string name="history_chart_caption">Last 12 sessions (duration)</string>
+    <string name="history_start_end">Start %1$s · End %2$s</string>
+    <string name="history_charger">Charger: %1$s</string>
+    <string name="history_threshold_badge">Threshold reached</string>
+    <string name="history_delete">Delete</string>
+    <string name="history_clear_all">Clear all</string>
+    <string name="history_delete_confirm">Delete this entry?</string>
+    <string name="history_clear_confirm">Clear the whole history?</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_delete">Delete</string>
+    <string name="dialog_clear">Clear all</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_alerts">Alerts</string>
+    <string name="settings_alerts_enabled">Notify when percentage is reached</string>
+    <string name="settings_threshold">Percentage: %1$d%%</string>
+    <string name="settings_progress_enabled">Notify progress every 10%</string>
+    <string name="settings_progress_enabled_body">Notify charging progress at every 10%% (20%%, 30%%…)</string>
+    <string name="settings_sound">Sound</string>
+    <string name="settings_vibration">Vibration</string>
+    <string name="settings_show_notification">Show notification</string>
+    <string name="settings_quiet_hours">Quiet hours</string>
+    <string name="settings_quiet_hours_body">No notifications from %1$s to %2$s</string>
+    <string name="settings_quiet_start">Start</string>
+    <string name="settings_quiet_end">End</string>
+    <string name="settings_section_monitoring">Monitoring</string>
+    <string name="settings_monitoring_enabled">Monitoring active</string>
+    <string name="settings_monitoring_body">Keep a persistent monitoring notification and background operation.</string>
+    <string name="settings_autostop_enabled">Cut current when the threshold is reached</string>
+    <string name="settings_autostop_body">When the threshold is reached, tries to pause charging via root (sysfs). If there is no root, alerts you to unplug the charger.</string>
+    <string name="settings_section_pc">PC notifications</string>
+    <string name="settings_pc_enabled">PC notifications</string>
+    <string name="settings_pc_enabled_body">Connects automatically to your PC if the bridge is running on the same Wi-Fi network</string>
+    <string name="settings_pc_host">PC IP</string>
+    <string name="settings_pc_port">Port</string>
+    <string name="settings_pc_hint">If the bridge is running on the same Wi-Fi network, the PC is detected and connects automatically. You can also type the IP manually (check your IP with "ipconfig", IPv4).</string>
+    <string name="pc_status_connected">PC connected</string>
+    <string name="pc_status_searching">Searching for PC on the network…</string>
+    <string name="pc_status_unauthorized">PC rejected the connection (wrong token)</string>
+    <string name="pc_status_disconnected">PC disconnected</string>
+    <string name="settings_section_system">System</string>
+    <string name="settings_notifications_status">Notifications status</string>
+    <string name="settings_notifications_allowed">Allowed</string>
+    <string name="settings_notifications_denied">Not allowed</string>
+    <string name="settings_battery_opt_status">Battery optimization</string>
+    <string name="settings_battery_opt_active">Active</string>
+    <string name="settings_battery_opt_inactive">Disabled</string>
+    <string name="settings_autostart_status">Auto start</string>
+    <string name="settings_autostart_available">Available</string>
+    <string name="settings_autostart_unavailable">Unavailable</string>
+    <string name="settings_test_notification">Test notification</string>
+    <string name="settings_test_notification_body">Sends a test alert to make sure everything works.</string>
+    <string name="settings_xiaomi_setup">Recommended setup (Xiaomi)</string>
+    <string name="settings_xiaomi_setup_body">Guide so ChargeLink works with the screen off.</string>
+    <string name="settings_probe">Test alert</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_about_version">Version %1$s</string>
+    <string name="settings_about_update_hint">Checks if a newer version is available.</string>
+    <string name="settings_check_updates">Check for updates</string>
+    <string name="update_state_uptodate">You have the latest version.</string>
+    <string name="update_state_available">A new version is available: %1$s</string>
+    <string name="update_state_error">Could not check right now.</string>
+    <string name="update_state_checking">Checking for a new version…</string>
+    <string name="update_state_not_configured">Automatic updates are not configured in this build.</string>
+    <string name="update_state_downloading">Downloading version %1$s…</string>
+    <string name="update_state_ready">Version %1$s downloaded.</string>
+    <string name="update_state_download_failed">Could not download the update. Try again.</string>
+    <string name="update_action_download">Download and install</string>
+    <string name="update_action_install">Install</string>
+    <string name="update_action_details">What\'s new</string>
+    <string name="update_install_hint">If Android asks, allow ChargeLink to install apps and tap Install again.</string>
+    <string name="channel_updates_name">Updates</string>
+    <string name="channel_updates_desc">Notifies you when a new ChargeLink version is available.</string>
+    <string name="notification_update_title">New ChargeLink version</string>
+    <string name="notification_update_body">Version %1$s is available. Tap to update.</string>
+    <string name="pc_version_same">PC running ChargeLink %1$s (up to date).</string>
+    <string name="pc_version_pc_outdated">The PC has ChargeLink %1$s and the phone %2$s: update the PC app.</string>
+    <string name="pc_version_phone_outdated">The PC has ChargeLink %1$s, newer than the phone: update the phone app.</string>
+    <string name="pc_version_unknown">The PC app is an old version: please update it.</string>
+    <string name="action_open">Open</string>
+
+    <!-- Widget -->
+    <string name="widget_label">Battery</string>
+    <string name="widget_description">Shows the battery level and charging state</string>
+    <string name="widget_state_charging">Charging</string>
+    <string name="widget_state_full">Fully charged</string>
+    <string name="widget_state_disconnected">On battery</string>
+</resources>

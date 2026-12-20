@@ -1,0 +1,102 @@
+================================================================================
+ChargeLink - MEJORAS PENDIENTES
+================================================================================
+Fecha: 2026-08-08
+Estado actual: App conectada al bridge por token, notificaciones, widget,
+historial, noche silenciosa, watchdog, tiempo estimado, temas e ingles.
+-------------------------------------------------------------------------------
+
+PRIORIDAD ALTA
+-------------------------------------------------------------------------------
+1. Seguridad del canal PC
+   - El WebSocket va en claro (ws://). Migrar a wss:// con certificado
+     autofirmado generado por el bridge y confianza anclada en la app
+     (carpeta local). Evita que alguien con Wireshark lea el token y el estado.
+   - Alternativa mas simple: cifrado de payload por token (HMAC/AES) sobre ws://.
+
+2. Notificacion de carga COMPLETA mas notoria
+   - Sonido distinto + vibracion configurable para el evento "Bateria llena".
+   - Reintentar la notificacion si el telefono esta en silencio? (opcional).
+
+3. Alarma / recordatorio de bateria BAJA
+   - Umbral de bateria baja configurable (p. ej. 20%) con notificacion y
+     envio a PC (mensaje "battery_low" para que la PC avise).
+
+4. Guia en-app contra la optimizacion agresiva de bateria (Xiaomi/MIUI)
+   - Pantalla "Configuracion avanzada" con pasos: desactivar ahorro de energia,
+     permitir inicio automatico, fijar en recents, exencion de restriccion.
+   - Boton que abre directamente: ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS.
+
+PRIORIDAD MEDIA
+-------------------------------------------------------------------------------
+5. Persistencia del historial
+   - Hoy el historial vive solo en memoria del servicio. Guardar sesiones en
+     SQLite/Room para ver datos de dias anteriores.
+   - Exportar/importar historial a CSV (compartir via ShareSheet).
+
+6. Graficas en PC
+   - El bridge ya recibe todo el historial; dibujar grafica de carga en la
+     ventana de monitoreo (matplotlib) y permitir exportar CSV desde PC.
+
+7. Estado detallado en la UI del telefono
+   - Mostrar voltaje y temperatura (ya se recolectan pero no se muestran).
+   - Mostrar potencia/corriente de carga si la API lo permite.
+
+8. Widget mejorado
+   - Tema claro/oscuro del widget, tamano adaptable (responsive 4x2), y
+     tap para abrir la app.
+   - Actualizacion tambien por cambios de estado (no solo porcentaje).
+
+9. Soporte de multiples dispositivos en el bridge
+   - Que la ventana de PC muestre una lista si hay >1 telefono conectado
+     (hoy el ultimo pisa al anterior).
+
+10. Estadisticas de salud
+    - Ciclos de carga, tiempo medio de carga, maximo diario. Mostrar en la
+      seccion Historial con tarjetas.
+
+11. Autochequeo de actualizaciones
+    - Hoy el chequeo es manual ("Buscar actualizaciones"). Programarlo con
+      WorkManager (1 vez/semana) y notificar si hay version nueva.
+
+PRIORIDAD BAJA
+-------------------------------------------------------------------------------
+12. Opcion de "carga optima" (parar en un porcentaje)
+    - Notificar al llegar a un tope configurable (p. ej. 85%) para cuidar la
+      bateria, ademas del limite de llena.
+
+13. Sonidos/tonos por evento configurables (progreso, llena, baja, desconexion).
+
+14. Autoinicio del bridge en Windows
+    - Registrar tarea programada (schtasks) o acceso directo en shell:startup
+      para que arranque sin ventana al iniciar sesion.
+
+15. Icono en bandeja del sistema en vez de ventana
+    - Tk no lo soporta nativamente; usar pystray para minimizar a bandeja.
+
+16. Crash logger: rotacion diaria y limpieza
+    - Hoy escribe crash.log en filesDir sin limite; rotar a crash-YYYYMMDD.log
+      y borrar los de >30 dias.
+
+17. Limpieza de cache de logs en PC
+    - chargelink_pc.log crece sin limite; rotar al superar ~2 MB.
+
+18. Mas idiomas (frances, portugues) - mecanismo de resources ya listo.
+
+19. Nuevo icono de app + splash con marca, y compatibilidad con iconos
+    adaptativos (API 26+).
+
+20. BOTON en Inicio para probar la conexion PC (enviar ping manual y mostrar
+    "pong recibido") - util para diagnosticar sin esperar al siguiente evento.
+
+-------------------------------------------------------------------------------
+NOTAS / DEUDA TECNICA
+-------------------------------------------------------------------------------
+- LocalLifecycleOwner esta deprecado en ChargeLinkApp.kt:74; migrar a
+  androidx.lifecycle.compose.LocalLifecycleOwner (lifecycle-runtime-compose).
+- El bridge usa threading.Thread para cada cliente; con muchos clientes
+  convendria asyncio puro.
+- El token vive en bridge_token.txt y en DataStore del telefono; documentar
+  como rotarlo (borrar el txt y reescanear beacon, o desactivar/activar el
+  enlace en Ajustes).
+================================================================================

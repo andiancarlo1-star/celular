@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#0B7A3B</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+    <color name="widget_state_charging">#3DDC84</color>
+    <color name="widget_state_idle">#9AA4AF</color>
+</resources>
