@@ -222,7 +222,9 @@ def acquire_single_instance() -> bool:
     if os.name != "nt":
         return True
     try:
-        kernel32 = ctypes.windll.kernel32
+        # use_last_error=True: sin esto ctypes.get_last_error() siempre da 0 y
+        # nunca se detecta la otra instancia.
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
         kernel32.CreateMutexW.restype = ctypes.c_void_p
         handle = kernel32.CreateMutexW(None, False, "Local\\ChargeLinkDesktop")
@@ -330,27 +332,46 @@ def download_update(info: dict, progress=None) -> str:
     return target
 
 
-def apply_update(new_exe: str) -> None:
-    """Lanza un .bat que espera a que este proceso termine, reemplaza el .exe
-    y vuelve a abrir la app. El llamador debe cerrar la app justo despues."""
-    current = sys.executable
-    bat = os.path.join(BASE_DIR, "chargelink_update.bat")
+def write_update_script(new_exe: str, current: str, bat: str, max_tries: int = 60) -> str:
+    """Escribe el .bat que reemplaza el .exe y vuelve a abrir la app.
+
+    No espera a un PID concreto: el .exe de PyInstaller (onefile) lo mantiene
+    bloqueado el proceso lanzador, que termina despues del proceso de Python.
+    En su lugar reintenta el `move` cada ~1 s hasta que el archivo se libera
+    (maximo `max_tries` intentos). Si no lo logra, abre la version actual.
+    Sin bloques `( )` para no depender de la expansion de %VAR% en cmd.
+    """
+    lines = [
+        "@echo off",
+        "set TRIES=0",
+        ":retry",
+        "ping -n 2 127.0.0.1 >nul",
+        f'move /Y "{new_exe}" "{current}" >nul 2>&1',
+        "if not errorlevel 1 goto launch",
+        "set /a TRIES+=1",
+        f"if %TRIES% LSS {max_tries} goto retry",
+        ":launch",
+        f'start "" "{current}"',
+        'del "%~f0"',
+    ]
     # cmd.exe lee los .bat en la pagina de codigos OEM (rutas con tildes).
-    with open(bat, "w", encoding="oem" if os.name == "nt" else "utf-8", errors="replace") as fh:
-        fh.write(
-            "@echo off\r\n"
-            f"set PID={os.getpid()}\r\n"
-            ":wait\r\n"
-            'tasklist /FI "PID eq %PID%" 2>nul | find "%PID%" >nul\r\n'
-            "if not errorlevel 1 (\r\n"
-            "  ping -n 2 127.0.0.1 >nul\r\n"
-            "  goto wait\r\n"
-            ")\r\n"
-            f'move /Y "{new_exe}" "{current}" >nul\r\n'
-            f'start "" "{current}"\r\n'
-            'del "%~f0"\r\n'
-        )
-    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "DETACHED_PROCESS", 0)
+    # newline="\r\n" convierte cada "\n" en CRLF una sola vez.
+    with open(
+        bat, "w", encoding="oem" if os.name == "nt" else "utf-8",
+        errors="replace", newline="\r\n",
+    ) as fh:
+        fh.write("\n".join(lines) + "\n")
+    return bat
+
+
+def apply_update(new_exe: str) -> None:
+    """Lanza el .bat de reemplazo. El llamador debe cerrar la app justo despues."""
+    bat = write_update_script(
+        new_exe, sys.executable, os.path.join(BASE_DIR, "chargelink_update.bat")
+    )
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(
+        subprocess, "CREATE_NEW_PROCESS_GROUP", 0
+    )
     subprocess.Popen(["cmd.exe", "/c", bat], creationflags=flags, close_fds=True)
     LOG.info("Actualizacion preparada; reiniciando para aplicar %s", new_exe)
 
