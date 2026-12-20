@@ -99,7 +99,7 @@ DISCOVERY_INTERVAL_SECONDS = 3.0
 
 # Version de la app de escritorio. Debe coincidir con versionName de la app
 # Android: ambas se publican juntas en la misma release de GitHub.
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.1.1"
 
 # Repositorio de GitHub (owner/repo) donde se publican las releases. Se puede
 # sobrescribir con "update_repo" en pc_settings.json. Vacio = sin actualizaciones.
