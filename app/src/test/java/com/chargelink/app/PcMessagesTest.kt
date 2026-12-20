@@ -42,4 +42,12 @@ class PcMessagesTest {
         assertEquals(40, PcMessages.sessionStarted(40).getInt("percent"))
         assertEquals(41, PcMessages.sessionEnded(41).getInt("percent"))
     }
+
+    @Test
+    fun `bateria baja indica porcentaje y si es critica`() {
+        val msg = PcMessages.lowBattery(9, critical = true)
+        assertEquals("battery_low", msg.getString("type"))
+        assertEquals(9, msg.getInt("percent"))
+        assertEquals(true, msg.getBoolean("critical"))
+    }
 }

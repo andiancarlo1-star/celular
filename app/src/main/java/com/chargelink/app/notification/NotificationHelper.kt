@@ -130,6 +130,36 @@ class NotificationHelper(private val context: Context) {
     }
 
     /**
+     * Aviso de batería baja. El nivel crítico usa sonido y vibración siempre.
+     */
+    fun sendLowBatteryNotification(
+        deviceName: String,
+        percent: Int,
+        critical: Boolean,
+        sound: Boolean,
+        vibration: Boolean
+    ) {
+        val title = if (critical) {
+            context.getString(R.string.notification_low_critical_title, percent)
+        } else {
+            context.getString(R.string.notification_low_title, percent)
+        }
+        val content = context.getString(R.string.notification_low_body, deviceName, percent)
+        val builder = baseBuilder(CHANNEL_ALERTS, R.drawable.ic_stat_battery)
+            .setContentTitle(title)
+            .setContentText(content)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(content))
+            .setAutoCancel(true)
+        if (sound || critical) {
+            builder.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
+        }
+        if (vibration || critical) {
+            builder.setVibrate(longArrayOf(0, 250, 150, 250))
+        }
+        notificationManager.notify(NOTIFICATION_ID_LOW_BATTERY, builder.build())
+    }
+
+    /**
      * Notificación de avance cada 10 % mientras carga.
      */
     fun sendProgressNotification(deviceName: String, percent: Int) {
@@ -221,6 +251,7 @@ class NotificationHelper(private val context: Context) {
         const val NOTIFICATION_ID_SERVICE = 1003
         const val NOTIFICATION_ID_AUTOSTOP = 1004
         const val NOTIFICATION_ID_UPDATE = 1005
+        const val NOTIFICATION_ID_LOW_BATTERY = 1006
         const val NOTIFICATION_ID_PROGRESS_BASE = 2000
     }
 }

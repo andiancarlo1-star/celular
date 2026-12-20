@@ -7,6 +7,7 @@ import com.chargelink.app.domain.logic.ChargeRateEstimator
 import com.chargelink.app.domain.logic.ChargeSample
 import com.chargelink.app.domain.logic.ChargingEvent
 import com.chargelink.app.domain.logic.ChargingStateMachine
+import com.chargelink.app.domain.logic.LowBatteryTracker
 import com.chargelink.app.domain.logic.QuietHours
 import com.chargelink.app.domain.model.AppSettings
 import com.chargelink.app.domain.repository.BatteryRepository
@@ -115,6 +116,12 @@ class BatteryMonitorHandler(
     @Volatile
     private var quietEndMinute: Int = 420
 
+    @Volatile
+    private var lowBatteryEnabled: Boolean = true
+
+    @Volatile
+    private var lowBatteryPercent: Int = 20
+
     fun initialize(context: Context) {
         if (!initialized.compareAndSet(false, true)) return
         appContext = context.applicationContext
@@ -160,6 +167,8 @@ class BatteryMonitorHandler(
         quietHoursEnabled = settings.quietHoursEnabled
         quietStartMinute = settings.quietStartMinute
         quietEndMinute = settings.quietEndMinute
+        lowBatteryEnabled = settings.lowBatteryEnabled
+        lowBatteryPercent = settings.lowBatteryPercent
         pcHost = settings.pcHost
         pcPort = settings.pcPort
         pcToken = settings.pcToken
@@ -249,6 +258,7 @@ class BatteryMonitorHandler(
         appContext?.let { BatteryWidgetProvider.pushUpdate(it, status) }
 
         mutex.withLock {
+            checkLowBattery(status)
             recordChargeSamples(status)
             val events = machine.onBatteryChanged(status, thresholdPercent)
             for (event in events) {
@@ -320,6 +330,41 @@ class BatteryMonitorHandler(
     }
 
     /**
+     * Aviso de batería baja (umbral configurable + crítico al 10 %), en el
+     * teléfono y en la PC. El último nivel avisado se guarda en
+     * SharedPreferences para no repetir el aviso si el sistema reinicia el
+     * proceso. En horario silencioso no se avisa ni se marca como avisado, así
+     * que el aviso llega al terminar la franja si la batería sigue baja.
+     */
+    private fun checkLowBattery(status: com.chargelink.app.domain.model.BatteryStatus) {
+        val ctx = appContext ?: return
+        val prefs = ctx.getSharedPreferences(LOW_BATTERY_PREFS, Context.MODE_PRIVATE)
+        val stored = prefs.getInt(KEY_LOW_NOTIFIED, -1).takeIf { it >= 0 }
+        val result = LowBatteryTracker.evaluate(
+            percent = status.percentage,
+            charging = status.isCharging,
+            threshold = lowBatteryPercent,
+            notifiedLevel = stored
+        )
+        val alert = result.alert
+        if (alert != null) {
+            if (!lowBatteryEnabled || !alertsEnabled || !showNotification || quietActive) return
+            ChargeLog.i("Batería baja: ${alert.percent}% (nivel ${alert.level}, crítico=${alert.critical})")
+            notificationHelper.sendLowBatteryNotification(
+                deviceName = DeviceInfo.deviceName,
+                percent = alert.percent,
+                critical = alert.critical,
+                sound = soundEnabled,
+                vibration = vibrationEnabled
+            )
+            pcLink.send(PcMessages.lowBattery(alert.percent, alert.critical))
+        }
+        if (result.notifiedLevel != stored) {
+            prefs.edit().putInt(KEY_LOW_NOTIFIED, result.notifiedLevel ?: -1).apply()
+        }
+    }
+
+    /**
      * Intenta cortar la corriente vía root (sysfs). Si falla, avisa al usuario
      * para que desconecte el cargador y siempre avisa a la PC (que puede cortar
      * un enchufe externo en el futuro).
@@ -350,5 +395,7 @@ class BatteryMonitorHandler(
     private companion object {
         const val SAMPLE_MIN_GAP_MS = 15_000L
         const val MAX_SAMPLES = 20
+        const val LOW_BATTERY_PREFS = "chargelink_low_battery"
+        const val KEY_LOW_NOTIFIED = "notified_level"
     }
 }

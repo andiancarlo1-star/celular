@@ -36,7 +36,10 @@ class SettingsRepositoryImpl(
             quietHoursEnabled = prefs[Keys.QUIET_HOURS_ENABLED] ?: false,
             quietStartMinute = (prefs[Keys.QUIET_START_MINUTE] ?: 1320).coerceIn(0, 1439),
             quietEndMinute = (prefs[Keys.QUIET_END_MINUTE] ?: 420).coerceIn(0, 1439),
-            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false
+            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
+            lowBatteryEnabled = prefs[Keys.LOW_BATTERY_ENABLED] ?: true,
+            lowBatteryPercent = (prefs[Keys.LOW_BATTERY_PERCENT] ?: 20)
+                .coerceIn(LOW_BATTERY_MIN, LOW_BATTERY_MAX)
         )
     }
 
@@ -104,7 +107,22 @@ class SettingsRepositoryImpl(
         dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
     }
 
+    override suspend fun setLowBatteryEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.LOW_BATTERY_ENABLED] = enabled }
+    }
+
+    override suspend fun setLowBatteryPercent(value: Int) {
+        dataStore.edit { it[Keys.LOW_BATTERY_PERCENT] = value.coerceIn(LOW_BATTERY_MIN, LOW_BATTERY_MAX) }
+    }
+
+    companion object {
+        const val LOW_BATTERY_MIN = 10
+        const val LOW_BATTERY_MAX = 50
+    }
+
     private object Keys {
+        val LOW_BATTERY_ENABLED = booleanPreferencesKey("low_battery_enabled")
+        val LOW_BATTERY_PERCENT = intPreferencesKey("low_battery_percent")
         val ALERTS_ENABLED = booleanPreferencesKey("alerts_enabled")
         val THRESHOLD_PERCENT = intPreferencesKey("threshold_percent")
         val PROGRESS_NOTIFICATIONS_ENABLED = booleanPreferencesKey("progress_notifications_enabled")

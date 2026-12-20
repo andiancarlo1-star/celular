@@ -153,6 +153,12 @@
     <string name="pc_version_same">PC con ChargeLink %1$s (al día).</string>
     <string name="pc_version_pc_outdated">La PC tiene ChargeLink %1$s y el celular %2$s: actualiza la app de la PC.</string>
     <string name="pc_version_phone_outdated">La PC tiene ChargeLink %1$s, más nueva que el celular: actualiza la app del celular.</string>
+    <string name="settings_low_battery">Avisar batería baja</string>
+    <string name="settings_low_battery_body">Avisa al bajar del porcentaje elegido y otra vez al 10%% (también en la PC).</string>
+    <string name="settings_low_battery_percent">Avisar al llegar a: %1$d%%</string>
+    <string name="notification_low_title">Batería baja: %1$d%%</string>
+    <string name="notification_low_critical_title">Batería muy baja: %1$d%%</string>
+    <string name="notification_low_body">Tu %1$s está al %2$d%%. Conecta el cargador.</string>
     <string name="pc_version_unknown">La app de la PC es una versión antigua: actualízala.</string>
     <string name="action_open">Abrir</string>
 

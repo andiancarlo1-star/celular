@@ -24,6 +24,10 @@ object PcMessages {
 
     fun full(percent: Int): JSONObject = base("full").put("percent", percent)
 
+    fun lowBattery(percent: Int, critical: Boolean): JSONObject = base("battery_low")
+        .put("percent", percent)
+        .put("critical", critical)
+
     fun sessionStarted(percent: Int): JSONObject = base("session_start").put("percent", percent)
 
     fun sessionEnded(percent: Int): JSONObject = base("session_end").put("percent", percent)

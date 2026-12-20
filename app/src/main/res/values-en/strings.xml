@@ -153,6 +153,12 @@
     <string name="pc_version_same">PC running ChargeLink %1$s (up to date).</string>
     <string name="pc_version_pc_outdated">The PC has ChargeLink %1$s and the phone %2$s: update the PC app.</string>
     <string name="pc_version_phone_outdated">The PC has ChargeLink %1$s, newer than the phone: update the phone app.</string>
+    <string name="settings_low_battery">Low battery alert</string>
+    <string name="settings_low_battery_body">Alerts when the battery drops below the chosen level and again at 10%% (also on the PC).</string>
+    <string name="settings_low_battery_percent">Alert at: %1$d%%</string>
+    <string name="notification_low_title">Low battery: %1$d%%</string>
+    <string name="notification_low_critical_title">Battery very low: %1$d%%</string>
+    <string name="notification_low_body">Your %1$s is at %2$d%%. Plug in the charger.</string>
     <string name="pc_version_unknown">The PC app is an old version: please update it.</string>
     <string name="action_open">Open</string>
 

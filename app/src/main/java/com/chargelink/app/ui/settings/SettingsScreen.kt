@@ -117,6 +117,21 @@ fun SettingsScreen(onOpenXiaomiSetup: () -> Unit) {
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             SwitchRow(
+                label = context.getString(R.string.settings_low_battery),
+                sublabel = context.getString(R.string.settings_low_battery_body),
+                checked = settings.lowBatteryEnabled,
+                enabled = settings.alertsEnabled,
+                onCheckedChange = viewModel::setLowBatteryEnabled
+            )
+            if (settings.lowBatteryEnabled) {
+                LowBatteryPicker(
+                    value = settings.lowBatteryPercent,
+                    enabled = settings.alertsEnabled,
+                    onChange = viewModel::setLowBatteryPercent
+                )
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            SwitchRow(
                 label = context.getString(R.string.settings_sound),
                 checked = settings.soundEnabled,
                 enabled = settings.alertsEnabled,
@@ -570,6 +585,36 @@ private fun ThresholdPicker(
             modifier = Modifier.fillMaxWidth()
         ) {
             quickValues.forEach { v ->
+                FilterChip(
+                    selected = value == v,
+                    onClick = { onChange(v) },
+                    enabled = enabled,
+                    label = { Text("$v%") }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LowBatteryPicker(
+    value: Int,
+    enabled: Boolean,
+    onChange: (Int) -> Unit
+) {
+    val context = LocalContext.current
+    Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+        Text(
+            text = context.getString(R.string.settings_low_battery_percent, value),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.height(4.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            listOf(10, 15, 20, 25, 30).forEach { v ->
                 FilterChip(
                     selected = value == v,
                     onClick = { onChange(v) },

@@ -99,7 +99,7 @@ DISCOVERY_INTERVAL_SECONDS = 3.0
 
 # Version de la app de escritorio. Debe coincidir con versionName de la app
 # Android: ambas se publican juntas en la misma release de GitHub.
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.2.0"
 
 # Repositorio de GitHub (owner/repo) donde se publican las releases. Se puede
 # sobrescribir con "update_repo" en pc_settings.json. Vacio = sin actualizaciones.
@@ -508,6 +508,8 @@ def handle_message(payload: dict, store: SessionStore) -> None:
         EVENTS.put(("threshold", percent))
     elif kind == "progress":
         EVENTS.put(("progress", percent))
+    elif kind == "battery_low":
+        EVENTS.put(("battery_low", {"percent": percent, "critical": bool(payload.get("critical"))}))
 
     else:
         EVENTS.put(("data", {"text": f"Mensaje: {kind} ({payload})"}))
@@ -1155,6 +1157,18 @@ class DesktopApp:
                 percent=100,
             )
 
+        elif kind == "battery_low":
+            percent = value.get("percent")
+            critical = value.get("critical", False)
+            label = "BATERIA MUY BAJA" if critical else "BATERIA BAJA"
+            self._append_log(f"[{datetime.now():%H:%M:%S}] {label}: {percent}%")
+            self._notify(
+                "Bateria muy baja" if critical else "Bateria baja",
+                f"Tu telefono esta al {percent}%. Conecta el cargador.",
+                beep=True,
+                percent=percent,
+            )
+
         elif kind == "data":
             text = value.get("text", "")
             self._append_log(f"[{datetime.now():%H:%M:%S}] {text}")
@@ -1292,6 +1306,11 @@ class ConsoleMode:
             print(f"* {value.get('text')}")
         elif kind == "session":
             pass
+        elif kind == "battery_low":
+            percent = value.get("percent")
+            title = "Bateria muy baja" if value.get("critical") else "Bateria baja"
+            print(f"* {title}: {percent}%")
+            _toast_windows(title, f"Tu telefono esta al {percent}%. Conecta el cargador.", percent)
         elif kind == "phone_version":
             print(f"* App del celular: {value or 'version antigua'} (PC: {APP_VERSION})")
         elif kind == "update_result" and value.get("status") == "available":

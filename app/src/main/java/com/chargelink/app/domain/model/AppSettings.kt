@@ -16,5 +16,7 @@ data class AppSettings(
     val quietHoursEnabled: Boolean = false,
     val quietStartMinute: Int = 1320,
     val quietEndMinute: Int = 420,
-    val onboardingCompleted: Boolean = false
+    val onboardingCompleted: Boolean = false,
+    val lowBatteryEnabled: Boolean = true,
+    val lowBatteryPercent: Int = 20
 )

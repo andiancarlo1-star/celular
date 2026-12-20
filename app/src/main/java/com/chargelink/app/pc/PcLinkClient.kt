@@ -28,13 +28,18 @@ enum class PcLinkState {
 }
 
 /**
- * Cliente WebSocket que conecta con el puente de la PC (chargelink_bridge.py).
+ * Cliente WebSocket que conecta con el puente de la PC (chargelink_desktop.py).
  *
  * Al abrir la conexión envía una autenticación con el token compartido; si el
  * puente lo rechaza (close 1008) pasa a [PcLinkState.UNAUTHORIZED] y deja de
- * reconectar hasta que cambie el token. Mientras está conectado envía un ping
- * periódico para mantener viva la conexión y reenvía el estado actual de la
- * batería para que la PC lo muestre de inmediato.
+ * reconectar hasta que cambie el token. Mientras está conectado reenvía el
+ * estado actual de la batería para que la PC lo muestre de inmediato.
+ *
+ * Solo hay un socket "actual" a la vez. Cada intento de conexión recibe un
+ * número de generación; los eventos de sockets viejos (por ejemplo, uno que
+ * se abrió con un token anterior) se ignoran y ese socket se cierra, así un
+ * socket obsoleto nunca puede marcar como desconectado o no autorizado al
+ * que sí funciona.
  */
 class PcLinkClient(
     private val scope: CoroutineScope,
@@ -46,10 +51,17 @@ class PcLinkClient(
         .pingInterval(30, TimeUnit.SECONDS)
         .build()
 
+    private val lock = Any()
     private val enabled = AtomicBoolean(false)
     private val connected = AtomicBoolean(false)
     private val authFailed = AtomicBoolean(false)
+
+    /** Socket actual (conectando o abierto); null si no hay ninguno. Protegido por [lock]. */
     private var webSocket: WebSocket? = null
+
+    /** Generación del socket actual. Protegido por [lock]. */
+    private var generation = 0L
+
     private var reconnectJob: Job? = null
     private var statusJob: Job? = null
 
@@ -68,15 +80,14 @@ class PcLinkClient(
     @Volatile
     private var token: String = ""
 
+    @Synchronized
     fun updateSettings(enabled: Boolean, host: String, port: Int, token: String) {
         val targetHost = host.trim()
         val targetToken = token.trim()
         val tokenChanged = targetToken != this.token
-        val configChanged = targetHost != this.host ||
-            port != this.port ||
-            tokenChanged
+        val configChanged = targetHost != this.host || port != this.port || tokenChanged
+        val wasEnabled = this.enabled.getAndSet(enabled)
 
-        this.enabled.set(enabled)
         this.host = targetHost
         this.port = port
         this.token = targetToken
@@ -85,36 +96,45 @@ class PcLinkClient(
             authFailed.set(false)
         }
 
-        reconnectJob?.cancel()
-        reconnectJob = null
-        statusJob?.cancel()
-        statusJob = null
-
         if (!enabled || targetHost.isBlank()) {
+            stopLoops()
             disconnect()
             _state.value = if (enabled) PcLinkState.SEARCHING else PcLinkState.DISCONNECTED
             return
         }
 
+        // Misma configuración y ya funcionando: no reiniciar nada. Antes cada
+        // cambio de ajustes relanzaba el bucle y abría un segundo socket.
+        if (!configChanged && wasEnabled && reconnectJob?.isActive == true) {
+            return
+        }
+
+        stopLoops()
         if (configChanged) {
             disconnect()
         }
-
-        _state.value = PcLinkState.SEARCHING
+        if (!connected.get()) {
+            _state.value = PcLinkState.SEARCHING
+        }
         reconnectJob = scope.launch { connectionLoop() }
         statusJob = scope.launch { statusLoop() }
     }
 
     fun send(message: JSONObject) {
         if (!enabled.get() || !connected.get()) return
-        webSocket?.send(message.toString())
+        synchronized(lock) { webSocket }?.send(message.toString())
+    }
+
+    private fun stopLoops() {
+        reconnectJob?.cancel()
+        reconnectJob = null
+        statusJob?.cancel()
+        statusJob = null
     }
 
     private suspend fun connectionLoop() {
         while (coroutineContext.isActive && enabled.get() && !authFailed.get()) {
-            if (!connected.get()) {
-                connect(host, port)
-            }
+            connectIfIdle()
             delay(RECONNECT_DELAY_MS)
         }
     }
@@ -127,26 +147,40 @@ class PcLinkClient(
     private suspend fun statusLoop() {
         while (coroutineContext.isActive && enabled.get()) {
             if (connected.get()) {
-                onConnectedStatus()?.let { msg ->
-                    webSocket?.let { ws -> ws.send(msg.toString()) }
-                }
+                onConnectedStatus()?.let { send(it) }
             }
             delay(STATUS_INTERVAL_MS)
         }
     }
 
-    private fun connect(host: String, port: Int) {
-        if (host.isBlank()) return
-        val request = Request.Builder()
-            .url("ws://$host:$port/")
-            .build()
-        webSocket = httpClient.newWebSocket(request, listener)
+    /** Abre un socket solo si no hay otro conectando o abierto. */
+    private fun connectIfIdle() {
+        val targetHost = host
+        if (targetHost.isBlank()) return
+        synchronized(lock) {
+            if (webSocket != null) return
+            val gen = ++generation
+            val request = Request.Builder().url("ws://$targetHost:$port/").build()
+            webSocket = httpClient.newWebSocket(request, SocketListener(gen))
+        }
     }
 
     private fun disconnect() {
+        val old = synchronized(lock) {
+            generation++ // invalida los eventos del socket anterior
+            webSocket.also { webSocket = null }
+        }
         connected.set(false)
-        webSocket?.close(1000, "bye")
+        old?.close(1000, "bye")
+    }
+
+    private fun isCurrent(gen: Long): Boolean = synchronized(lock) { gen == generation }
+
+    /** Si [gen] sigue siendo el socket actual, lo suelta; devuelve si lo era. */
+    private fun releaseIfCurrent(gen: Long): Boolean = synchronized(lock) {
+        if (gen != generation) return false
         webSocket = null
+        true
     }
 
     private fun sendAuth(webSocket: WebSocket) {
@@ -154,19 +188,37 @@ class PcLinkClient(
             ChargeLog.w("PC link sin token")
         }
         webSocket.send(PcMessages.auth(token, BuildConfig.VERSION_NAME).toString())
-        onConnectedStatus()?.let { msg ->
-            webSocket.send(msg.toString())
-        }
+        onConnectedStatus()?.let { msg -> webSocket.send(msg.toString()) }
     }
 
-    private val listener = object : WebSocketListener() {
+    private fun onSocketClosed(gen: Long, code: Int, reason: String) {
+        if (!releaseIfCurrent(gen)) return // socket viejo: no toca el estado
+        connected.set(false)
+        _state.value = when {
+            code == AUTH_REJECTED_CODE -> {
+                authFailed.set(true)
+                PcLinkState.UNAUTHORIZED
+            }
+            enabled.get() -> PcLinkState.SEARCHING
+            else -> PcLinkState.DISCONNECTED
+        }
+        ChargeLog.i("PC link cerrado ($code): $reason")
+    }
+
+    private inner class SocketListener(private val gen: Long) : WebSocketListener() {
+
         override fun onOpen(webSocket: WebSocket, response: Response) {
+            if (!isCurrent(gen)) {
+                webSocket.close(1000, "obsoleto")
+                return
+            }
             connected.set(true)
             ChargeLog.i("PC link abierto: $host:$port")
             sendAuth(webSocket)
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
+            if (!isCurrent(gen)) return
             val obj = try {
                 JSONObject(text)
             } catch (e: Exception) {
@@ -179,31 +231,15 @@ class PcLinkClient(
         }
 
         override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-            connected.set(false)
-            if (code == AUTH_REJECTED_CODE) {
-                authFailed.set(true)
-                _state.value = PcLinkState.UNAUTHORIZED
-            } else if (enabled.get()) {
-                _state.value = PcLinkState.SEARCHING
-            } else {
-                _state.value = PcLinkState.DISCONNECTED
-            }
+            onSocketClosed(gen, code, reason)
         }
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-            connected.set(false)
-            if (code == AUTH_REJECTED_CODE) {
-                authFailed.set(true)
-                _state.value = PcLinkState.UNAUTHORIZED
-            } else if (enabled.get()) {
-                _state.value = PcLinkState.SEARCHING
-            } else {
-                _state.value = PcLinkState.DISCONNECTED
-            }
-            ChargeLog.i("PC link cerrado ($code): $reason")
+            onSocketClosed(gen, code, reason)
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+            if (!releaseIfCurrent(gen)) return
             connected.set(false)
             if (enabled.get() && !authFailed.get()) {
                 _state.value = PcLinkState.SEARCHING

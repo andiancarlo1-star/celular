@@ -21,4 +21,6 @@ interface SettingsRepository {
     suspend fun setQuietStartMinute(minute: Int)
     suspend fun setQuietEndMinute(minute: Int)
     suspend fun setOnboardingCompleted(completed: Boolean)
+    suspend fun setLowBatteryEnabled(enabled: Boolean)
+    suspend fun setLowBatteryPercent(value: Int)
 }

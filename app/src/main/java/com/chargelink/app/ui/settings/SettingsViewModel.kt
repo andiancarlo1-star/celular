@@ -156,6 +156,14 @@ class SettingsViewModel(
         viewModelScope.launch { settingsRepository.setProgressNotificationsEnabled(enabled) }
     }
 
+    fun setLowBatteryEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setLowBatteryEnabled(enabled) }
+    }
+
+    fun setLowBatteryPercent(value: Int) {
+        viewModelScope.launch { settingsRepository.setLowBatteryPercent(value) }
+    }
+
     fun setSoundEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setSoundEnabled(enabled) }
     }
